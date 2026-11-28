@@ -19,13 +19,16 @@ jarek@kingston.ac.uk
 #include "GameApp.h"
 #include "Game.h"
 #include "Graphics.h"
+#include "string.h"
+#include "wcpy.h"
+#include <numeric>
 
 //////////////////////////////////////
 // Constructor & Destructor
 
 CGameApp::CGameApp(CGame *pGame)
     : m_pGame(pGame), m_pGraphics(NULL), m_colorClear(0, 0, 0), m_FPS(60) {
-  srand((unsigned)time(NULL));
+  std::srand((unsigned)time(NULL));
   while (rand() < 2000)
     ;
   if (m_pGame)
@@ -136,6 +139,7 @@ bool CGameApp::OpenFullScreen(int nWidth, int nHeight, int nBpp) {
 }
 
 bool CGameApp::OpenConsole() {
+#if defined(_WIN32)
   AllocConsole();
   FILE *f;
   freopen_s(&f, "conin$", "r", stdin);
@@ -143,6 +147,7 @@ bool CGameApp::OpenConsole() {
   freopen_s(&f, "conout$", "w", stderr);
   printf("Games Foundation Classes ver. 2.60.\nCopyright (C) 2009-2018 Jarek "
          "Francik, Kingston University London\n");
+#endif
   return true;
 }
 
@@ -166,18 +171,25 @@ unsigned CGameApp::_GetSDLVersion() {
 unsigned long long CGameApp::_GetWindowHandle() {
   char *title, *icon;
   SDL_WM_GetCaption(&title, &icon);
-  char *title2 = _strdup(title), *icon2 = _strdup(icon);
-  char buf[64], strrand[6], strtime[32];
-  _itoa_s(rand(), strrand, 10);
-  time_t t = time(NULL);
-  ctime_s(strtime, 32, &t);
-  strcpy_s(buf, "GFCTestWnd");
-  strcat_s(buf, strrand);
-  strcat_s(buf, strtime);
+  char *title2 = strdup(title), *icon2 = strdup(icon);
+  char buf[64], strrand[8], strtime[32];
+  for (int i = 0; i < 8; i++) {
+    strrand[i] = (char)(rand() % 26) + 97;
+  }
+  time_t t = std::time(NULL);
+  strncpy(strtime, std::ctime(&t), 26);
+  strcpy(buf, "GFCTestWnd");
+  strcat(buf, strrand);
+  strcat(buf, strtime);
   SDL_WM_SetCaption(buf, buf);
-  HWND hWnd = FindWindowA(NULL, buf);
   SDL_WM_SetCaption(title2, icon2);
+#if defined(_WIN32)
+  HWND hWnd = FindWindowA(NULL, buf);
   return (unsigned long long)hWnd;
+#elif defined(__linux__)
+  // TODO: x11 sdl for linux
+  return (unsigned long long)0xf000000;
+#endif // defined (_WIN32)
 }
 
 bool CGameApp::Run(CGame *pGame) {

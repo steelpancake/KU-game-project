@@ -11,11 +11,11 @@ char *CMyGame::m_tileLayout[12] = {
 };
 
 CMyGame::CMyGame(void)
-    : m_npc(544, 96, 64, 64, 0),
-      m_pumpkin(-100, -100, "Pumpkin22.png", CColor::White(), 0) {
-  m_npc.LoadAnimation("Spider64.png", "walk",
+    : m_npc(500, 96, 64, 64, 0),
+      m_pumpkin(-100, -100, "pumpkin22.png", CColor::White(), 0) {
+  m_npc.LoadAnimation("spider64.png", "walk",
                       CSprite::Sheet(4, 2).Col(0).From(0).To(1));
-  m_npc.LoadAnimation("Spider64.png", "idle",
+  m_npc.LoadAnimation("spider64.png", "idle",
                       CSprite::Sheet(4, 2).Col(2).From(0).To(1));
   m_npc.SetAnimation("idle", 4);
 }
@@ -76,8 +76,8 @@ void CMyGame::OnInitialize() {
   //	stringstream s;
   //	s << i++;
   //	m_nodes.push_back(new CSpriteOval(n.pos, 12, CColor::White(),
-  //CColor::Black(), 0)); 	m_nodes.push_back(new CSpriteText(n.pos, "arial.ttf",
-  //14, s.str(), CColor::Black(), 0));
+  // CColor::Black(), 0)); 	m_nodes.push_back(new CSpriteText(n.pos,
+  // "arial.ttf", 14, s.str(), CColor::Black(), 0));
   // }
 
   // Create Tiles

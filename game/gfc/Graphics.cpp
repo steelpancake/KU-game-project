@@ -17,6 +17,7 @@ jarek@kingston.ac.uk
 // clang-format on
 #include "Graphics.h"
 #include "Rectangle.h"
+#include <cstring>
 
 using namespace std;
 
@@ -38,10 +39,13 @@ unsigned char NO_IMAGE[] = {
     153, 153, 153, 153, 153, 0, 0,   0,   0,   0,   0,   0,   0,   0, 0,   0,
     0,   0,   0,   0,   0,   0};
 
-CFileMgr<SDL_Surface> CGraphics::c_filemgr(
-    "%;%images\\;.\\;images\\",
-    [](string filename) { return IMG_Load(filename.c_str()); },
-    [](SDL_Surface *pSurface) { SDL_FreeSurface(pSurface); });
+CFileMgr<SDL_Surface> &CGraphics::GetFileMgr() {
+  static CFileMgr<SDL_Surface> mgr(
+      "%;%images\\;.\\;images\\",
+      [](std::string filename) { return IMG_Load(filename.c_str()); },
+      [](SDL_Surface *pSurface) { SDL_FreeSurface(pSurface); });
+  return mgr;
+}
 
 /////////////////////////////////////////////////////////
 // constructor
@@ -110,7 +114,7 @@ CGraphics::CGraphics(int width, int height, CColor colorKey) {
 }
 
 CGraphics::CGraphics(string sFileName) {
-  SDL_Surface *pSurface = c_filemgr.Load(sFileName);
+  SDL_Surface *pSurface = GetFileMgr().Load(sFileName);
   if (pSurface) {
     m_pSurface =
         SDL_ConvertSurface(pSurface, pSurface->format, pSurface->flags);
@@ -132,7 +136,7 @@ CGraphics::CGraphics(string sFileName) {
 }
 
 CGraphics::CGraphics(string sFileName, CColor colorKey) {
-  SDL_Surface *pSurface = c_filemgr.Load(sFileName);
+  SDL_Surface *pSurface = GetFileMgr().Load(sFileName);
   if (pSurface) {
     m_pSurface =
         SDL_ConvertSurface(pSurface, pSurface->format, pSurface->flags);
@@ -205,7 +209,7 @@ CGraphics::CGraphics(CGraphics *p, CRectangle rect) {
 }
 
 CGraphics::CGraphics(string sFileName, CRectangle rect) {
-  SDL_Surface *pFileSurface = c_filemgr.Load(sFileName);
+  SDL_Surface *pFileSurface = GetFileMgr().Load(sFileName);
   if (pFileSurface) {
     SDL_PixelFormat *pVideoFormat = _getVideoSurfaceFormat();
     m_pSurface = SDL_CreateRGBSurface(SDL_SWSURFACE, rect.w, rect.h,
@@ -242,7 +246,7 @@ CGraphics::CGraphics(CGraphics *p, CRectangle rect, CColor colorKey) {
 }
 
 CGraphics::CGraphics(string sFileName, CRectangle rect, CColor colorKey) {
-  SDL_Surface *pFileSurface = c_filemgr.Load(sFileName);
+  SDL_Surface *pFileSurface = GetFileMgr().Load(sFileName);
   if (pFileSurface) {
     SDL_PixelFormat *pVideoFormat = _getVideoSurfaceFormat();
     m_pSurface = SDL_CreateRGBSurface(SDL_SWSURFACE, rect.w, rect.h,
@@ -285,7 +289,7 @@ CGraphics::CGraphics(CGraphics *p, short numCols, short numRows, short iCol,
 
 CGraphics::CGraphics(string sFileName, short numCols, short numRows, short iCol,
                      short iRow) {
-  SDL_Surface *pFileSurface = c_filemgr.Load(sFileName);
+  SDL_Surface *pFileSurface = GetFileMgr().Load(sFileName);
 
   if (pFileSurface) {
     int width = pFileSurface->w / numCols;
@@ -338,7 +342,7 @@ CGraphics::CGraphics(CGraphics *p, short numCols, short numRows, short iCol,
 
 CGraphics::CGraphics(string sFileName, short numCols, short numRows, short iCol,
                      short iRow, CColor colorKey) {
-  SDL_Surface *pFileSurface = c_filemgr.Load(sFileName);
+  SDL_Surface *pFileSurface = GetFileMgr().Load(sFileName);
 
   if (pFileSurface) {
     int width = pFileSurface->w / numCols;
@@ -733,7 +737,11 @@ CGraphics::FONT CGraphics::FindFont(string fontFace, int nPtSize) {
   if (m_fonts.find(label) != m_fonts.end())
     font = m_fonts[label];
   else {
-    font.pFont = TTF_OpenFont(c_filemgr.FindPathStr(fontFace).c_str(), nPtSize);
+    CFileMgr mgr = GetFileMgr();
+    font.pFont = TTF_OpenFont(mgr.FindPathStr(fontFace).c_str(), nPtSize);
+    if (font.pFont == NULL) {
+      std::cerr << "loading " << fontFace << " failed.\n";
+    };
     font.size = nPtSize;
     font.height = TTF_FontHeight(font.pFont);
     font.width = font.height;
@@ -858,7 +866,12 @@ CGraphics &CGraphics::_DrawText(ostream &(*f)(ostream &)) {
   return *this;
 }
 
-CGraphics &CGraphics::_DrawText(ios_base &(__cdecl *f)(ios_base &)) {
+#if defined(_WIN32)
+CGraphics &CGraphics::_DrawText(ios_base &(__cdecl *f)(ios_base &))
+#elif defined(__linux__)
+CGraphics &CGraphics::_DrawText(ios_base &(*f)(ios_base &))
+#endif
+{
   // output f, monitoring adjustfield flags
   ios::fmtflags fl1 = m_ss.flags() & ios::adjustfield;
   m_ss << f;

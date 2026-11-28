@@ -38,7 +38,7 @@ private:
   CVectorI m_vecScroll; // scroll vector
 
   // File Loader (path resolving and cached loading)
-  static CFileMgr<SDL_Surface> c_filemgr;
+  static CFileMgr<SDL_Surface> &GetFileMgr();
 
   // Fonts...
   struct FONT {
@@ -281,7 +281,7 @@ public:
   // change the default graphics file path (standard is
   // "%;%images\\;.\\;images\\")
   static void SetDefaultFilePath(std::string new_path) {
-    c_filemgr.SetPathString(new_path);
+    GetFileMgr().SetPathString(new_path);
   }
 
 private:
