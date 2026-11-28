@@ -195,12 +195,19 @@ public:
   CGraphics &operator<<(std::ostream &(*f)(std::ostream &)) {
     return _DrawText(f);
   }
+#if defined(_WIN32)
   CGraphics &operator<<(std::ios_base &(__cdecl *f)(std::ios_base &)) {
     return _DrawText(f);
   }
   CGraphics &operator<<(CGraphics &(__cdecl *f)(CGraphics &)) {
     return (*f)(*this);
   }
+#elif defined(__linux__)
+  CGraphics &operator<<(std::ios_base &(*f)(std::ios_base &)) {
+    return _DrawText(f);
+  }
+  CGraphics &operator<<(CGraphics &(*f)(CGraphics &)) { return (*f)(*this); }
+#endif // WIN32
   typedef std::function<CGraphics &(CGraphics &g)> manip;
   CGraphics &operator<<(manip f) { return f(*this); }
   // Flush any not rendered text
@@ -300,7 +307,11 @@ private:
 
   CGraphics &_DrawText();
   CGraphics &_DrawText(std::ostream &(*f)(std::ostream &));
+#if defined(_WIN32)
   CGraphics &_DrawText(std::ios_base &(__cdecl *f)(std::ios_base &));
+#elif defined(__linux__)
+  CGraphics &_DrawText(std::ios_base &(*f)(std::ios_base &));
+#endif
 
   // Text Attributes Functions - public use is not recommended from version 1.7
   // - for internal use only Recommended replacement is provided in the comments
