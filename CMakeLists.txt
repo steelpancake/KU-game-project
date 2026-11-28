@@ -14,18 +14,19 @@ else()
   set(DEP_LIB_TYPE STATIC)
 endif()
 
-
+# WARNING: Imports from ./game/gfc/sdl/include, which is not the actual SDL we are using
+# 
 
 #
 #  GFC
 #
 
 add_library(gfc STATIC
+    game/gfc/Graphics.cpp
+    game/gfc/Sound.cpp
     game/gfc/Game.cpp
     game/gfc/GameApp.cpp
-    game/gfc/Graphics.cpp
     game/gfc/SDL_collide.cpp
-    game/gfc/Sound.cpp
     game/gfc/Sprite.cpp
     game/gfc/SpriteOval.cpp
     game/gfc/SpriteRect.cpp
@@ -34,24 +35,38 @@ add_library(gfc STATIC
 )
 
 target_include_directories(gfc PUBLIC
+    # WARNING: this import should not be here, but sdl_net.h is here
+    game/gfc/sdl/include
     game/gfc/include
     game/gfc
-    game/gfc/sdl/include
 )
 
-target_compile_options(gfc PRIVATE
--fpermissive -Wl,--export-all-symbols -municode)
+if(WIN32)
+  target_compile_options(gfc PRIVATE
+    -fpermissive -Wl,--export-all-symbols -municode)
+else()
+  target_compile_options(gfc PRIVATE
+    -fpermissive -Wl,--export-all-symbols)
+endif()
 
 
 #
 # Game
 #
 
+if(WIN32)
 add_executable(pathfinder
     game/main.cpp
     game/MyGame.cpp
     game/winmain.cpp
 )
+target_link_options(pathfinder PRIVATE -mwindows)
+else()
+add_executable(pathfinder
+    game/main.cpp
+    game/MyGame.cpp
+)
+endif()
 
 target_include_directories(pathfinder PRIVATE
     game
@@ -62,7 +77,6 @@ target_link_libraries(pathfinder PRIVATE
     SDLmain gfc
 )
 
-target_link_options(pathfinder PRIVATE -mwindows)
 
 target_compile_options(pathfinder PRIVATE
 -fpermissive -Wl,--export-all-symbols)
@@ -74,9 +88,10 @@ target_compile_options(pathfinder PRIVATE
 if(WIN32)
   set(SDL_DIR ${CMAKE_SOURCE_DIR}/SDL_mingw)
   set(SDL_INCLUDE_DIR ${SDL_DIR}/include/SDL)
+  set(SDL_LINK_DIR ${SDL_DIR}/lib)
   
   target_include_directories(gfc PUBLIC ${SDL_INCLUDE_DIR}/)
-  target_link_directories(gfc PUBLIC ${SDL_DIR}/lib)
+  target_link_directories(gfc PUBLIC ${SDL_LINK_DIR}/)
   
   add_custom_command(TARGET pathfinder POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -86,16 +101,32 @@ else()
   #set(SDL_DIR ${CMAKE_SOURCE_DIR}/SDL-1.2)
   #set(SDL_INCLUDE_DIR ${SDL_DIR}/include)
 
-
-  find_path(SDL_INCLUDE_DIR
-    NAMES SDL.h PATH_SUFFIXES SDL REQUIRED
-  )
-
-  find_library(SDL_LIBRARY
-    NAMES SDL-1.2 REQUIRED
-  )
+  # --- SDL 1.2 -----------------------------------------------------------
+  # Try the sdl12-compat name first, then the classic SDL 1.2 name.
+  find_library(SDL_LIB_A NAMES SDL-1.2)
+  find_library(SDL_LIB_B NAMES SDL)
   
-  target_include_directories(gfc PUBLIC ${SDL_INCLUDE_DIR})
+  find_path(SDL_INCLUDE_DIR NAMES SDL.h
+            PATH_SUFFIXES SDL SDL-1.2 SDL12)
+  
+  # Pick the first one that was found and store it in a single variable.
+  set(SDL_LIBRARY "")
+  if(SDL_LIB_A)
+    set(SDL_LIBRARY ${SDL_LIB_A})
+  elseif(SDL_LIB_B)
+    set(SDL_LIBRARY ${SDL_LIB_B})
+  endif()
+  
+  if(NOT SDL_LIBRARY OR NOT SDL_INCLUDE_DIR)
+    message(FATAL_ERROR "SDL 1.2 not found. Set SDL_LIBRARY and SDL_INCLUDE_DIR manually.")
+  endif()
+  
+  message(STATUS "SDL library: ${SDL_LIBRARY}")
+  message(STATUS "SDL include: ${SDL_INCLUDE_DIR}")
+  
+  target_include_directories(gfc PRIVATE ${SDL_INCLUDE_DIR})
+  target_link_libraries(gfc PRIVATE ${SDL_LIBRARY})
+  
 endif()
 
 #
@@ -126,7 +157,7 @@ target_include_directories(sdl_ttf PUBLIC
   ${SDL_INCLUDE_DIR}/
 )
 
-target_link_directories(sdl_ttf PRIVATE ${SDL_DIR}/lib)
+target_link_directories(sdl_ttf PRIVATE ${SDL_LINK_DIR})
 target_link_libraries(sdl_ttf PUBLIC freetype PRIVATE SDL)
 
 #
@@ -146,7 +177,7 @@ add_library(sdl_gfx ${DEP_LIB_TYPE}
 target_include_directories(sdl_gfx PUBLIC ${SDLGFX_DIR}
   ${SDL_INCLUDE_DIR}/
 )
-target_link_directories(sdl_gfx PRIVATE ${SDL_DIR}/lib)
+target_link_directories(sdl_gfx PRIVATE ${SDL_LINK_DIR}/)
 target_link_libraries(sdl_gfx PRIVATE SDL)
 
 
@@ -181,11 +212,15 @@ target_include_directories(sdl_image PUBLIC ${SDLIMAGE_DIR}
 
 target_compile_definitions(sdl_image PRIVATE LOAD_PNG)
 target_compile_options(sdl_image PRIVATE -Wno-incompatible-pointer-types)
-target_link_directories(sdl_image PRIVATE /usr/x86_64-w64-mingw32/lib)
+if(WIN32)
+  target_link_directories(sdl_image PRIVATE /usr/x86_64-w64-mingw32/lib)
+  target_include_directories(sdl_image PRIVATE /usr/x86_64-w64-mingw32/include)
+else()
+endif()
 target_link_libraries(sdl_image PRIVATE png z SDL)
-target_include_directories(sdl_image PRIVATE /usr/x86_64-w64-mingw32/include)
 
-target_link_directories(sdl_image PRIVATE ${SDL_DIR}/lib)
+
+target_link_directories(sdl_image PRIVATE ${SDL_LINK_DIR}/)
 target_link_libraries(sdl_image PRIVATE SDL)
 
 
@@ -223,11 +258,12 @@ target_include_directories(sdl_mixer PUBLIC ${SDLMIXER_DIR}
   ${SDL_INCLUDE_DIR}/
 )
 
-target_link_directories(sdl_mixer PRIVATE ${SDL_DIR}/lib)
+target_link_directories(sdl_mixer PRIVATE ${SDL_LINK_DIR}/)
 target_link_libraries(sdl_mixer PRIVATE SDL)
 
 set(MINGW_BIN /usr/x86_64-w64-mingw32/bin)
 
+if(WIN32)
 add_custom_command(TARGET pathfinder POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
     ${MINGW_BIN}/libpng16-16.dll
@@ -240,6 +276,7 @@ add_custom_command(TARGET pathfinder POST_BUILD
     $<TARGET_RUNTIME_DLLS:pathfinder>
     $<TARGET_FILE_DIR:pathfinder>
     COMMAND_EXPAND_LISTS)
+endif()
 
 set_target_properties(sdl_ttf sdl_gfx sdl_image PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
