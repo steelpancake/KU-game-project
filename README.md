@@ -20,9 +20,8 @@ SDL_mixer
 
 
 # Running on Linux
-* TODO: FileMgr path resolution is currently broken
-* must cd into game/images so files can load
 * must compile in an environment with sdl 1.2 source files
+* make sure there is a link to game/images wherever the executable is
 
 # Linux: Currently Unsupported
 * audio (not tested)
