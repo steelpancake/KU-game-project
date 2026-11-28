@@ -18,6 +18,7 @@ jarek@kingston.ac.uk
 #include "Property.h"
 #include "Rectangle.h"
 #include "Vector.h"
+#include <limits>
 #include <math.h>
 
 class EXT_DECL CSprite {
@@ -665,7 +666,7 @@ public:
     if (IsDying())
       return (Sint32)m_timeDeath - (Sint32)m_time;
     else
-      return MAXINT32;
+      return std::numeric_limits<long>::max();
   }
   bool IsDead() { return IsDying() && GetTimeToDie() <= 0; }
 

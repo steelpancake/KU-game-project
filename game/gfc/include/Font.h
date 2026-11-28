@@ -61,8 +61,7 @@ public:
     return m_pG->DrawText(x, y, m_fontFace, m_nPtSize, m_color, Text);
   }
   int DrawNumber(int x, int y, int number) {
-    char Text[128];
-    _itoa_s(number, Text, 10);
+    std::string Text = std::to_string(number);
     return m_pG->DrawText(x, y, m_fontFace, m_nPtSize, m_color, Text);
   }
 
@@ -70,8 +69,7 @@ public:
     return m_pG->DrawText(x, y, m_fontFace, size, color, Text);
   }
   int DrawNumber(int x, int y, int number, const CColor &color, int size) {
-    char Text[128];
-    _itoa_s(number, Text, 10);
+    std::string Text = std::to_string(number);
     return m_pG->DrawText(x, y, m_fontFace, size, color, Text);
   }
 
