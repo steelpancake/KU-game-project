@@ -301,6 +301,11 @@ CGraphics::CGraphics(string sFileName, short numCols, short numRows, short iCol,
                          .YInv(pFileSurface->h),
                     GetSurface(),
                     &CRectangle(0, 0, width, height).YInv(GetHeight()));
+    /* fprintf(stderr,
+            "frame %d,%d src_flags=%08x src_Amask=%08x dst_flags=%08x "
+            "dst_Amask=%08x\n",
+            iCol, iRow, pFileSurface->flags, pFileSurface->format->Amask,
+            GetSurface()->flags, GetSurface()->format->Amask); */
   } else
     m_pSurface = SDL_LoadBMP_RW(SDL_RWFromMem(NO_IMAGE, sizeof(NO_IMAGE)), 1);
 
