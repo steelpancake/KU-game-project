@@ -21,24 +21,26 @@ endif()
 #  GFC
 #
 
+set(GFC_DIR ${CMAKE_SOURCE_DIR}/gfc)
+
 add_library(gfc STATIC
-    game/gfc/Graphics.cpp
-    game/gfc/Sound.cpp
-    game/gfc/Game.cpp
-    game/gfc/GameApp.cpp
-    game/gfc/SDL_collide.cpp
-    game/gfc/Sprite.cpp
-    game/gfc/SpriteOval.cpp
-    game/gfc/SpriteRect.cpp
-    game/gfc/SpriteText.cpp
-    game/gfc/pch.cpp
+    ${GFC_DIR}/Graphics.cpp
+    ${GFC_DIR}/Sound.cpp
+    ${GFC_DIR}/Game.cpp
+    ${GFC_DIR}/GameApp.cpp
+    ${GFC_DIR}/SDL_collide.cpp
+    ${GFC_DIR}/Sprite.cpp
+    ${GFC_DIR}/SpriteOval.cpp
+    ${GFC_DIR}/SpriteRect.cpp
+    ${GFC_DIR}/SpriteText.cpp
+    ${GFC_DIR}/pch.cpp
 )
 
 target_include_directories(gfc PUBLIC
     # WARNING: this import should not be here, but sdl_net.h is here
-    game/gfc/sdl/include
-    game/gfc/include
-    game/gfc
+    ${GFC_DIR}/sdl/include
+    ${GFC_DIR}/include
+    ${GFC_DIR}
 )
 
 if(WIN32)
@@ -73,7 +75,7 @@ endif()
 
 target_include_directories(pathfinder PRIVATE
     game
-    game/gfc/include
+    ${GFC_DIR}/include
 )
 
 target_link_libraries(pathfinder PRIVATE
@@ -93,7 +95,7 @@ target_compile_options(pathfinder PRIVATE
 #
 
 if(WIN32)
-  set(SDL_DIR ${CMAKE_SOURCE_DIR}/SDL_mingw)
+  set(SDL_DIR ${GFC_DIR}/SDL_mingw)
   set(SDL_INCLUDE_DIR ${SDL_DIR}/include/SDL)
   set(SDL_LINK_DIR ${SDL_DIR}/lib)
   
@@ -147,13 +149,13 @@ set(FT_DISABLE_HARFBUZZ ON)
 set(FT_DISABLE_BROTLI   ON)
 
 set(BUILD_SHARED_LIBS ${PATHFINDER_SHARED})
-add_subdirectory(freetype)
+add_subdirectory(${GFC_DIR}/freetype)
 
 #
 # SDL_ttf
 #
 
-set (SDLTTF_DIR ${CMAKE_SOURCE_DIR}/SDL_ttf)
+set (SDLTTF_DIR ${GFC_DIR}/SDL_ttf)
 
 add_library(sdl_ttf ${DEP_LIB_TYPE}
   ${SDLTTF_DIR}/SDL_ttf.c
@@ -171,7 +173,7 @@ target_link_libraries(sdl_ttf PUBLIC freetype PRIVATE SDL)
 # SDL_gfx
 #
 
-set(SDLGFX_DIR ${CMAKE_SOURCE_DIR}/SDL_gfx)
+set(SDLGFX_DIR ${GFC_DIR}/SDL_gfx)
 
 add_library(sdl_gfx ${DEP_LIB_TYPE}
   ${SDLGFX_DIR}/SDL_framerate.c
@@ -193,7 +195,7 @@ target_link_libraries(sdl_gfx PRIVATE SDL)
 # SDL_image
 #
 
-set(SDLIMAGE_DIR ${CMAKE_SOURCE_DIR}/SDL_image)
+set(SDLIMAGE_DIR ${GFC_DIR}/SDL_image)
 
 add_library(sdl_image ${DEP_LIB_TYPE}
   ${SDLIMAGE_DIR}/IMG.c
@@ -235,7 +237,7 @@ target_link_libraries(sdl_image PRIVATE SDL)
 # SDL_mixer 
 #
 
-set(SDLMIXER_DIR ${CMAKE_SOURCE_DIR}/SDL_mixer)
+set(SDLMIXER_DIR ${GFC_DIR}/SDL_mixer)
 
 add_library(sdl_mixer ${DEP_LIB_TYPE}
   ${SDLMIXER_DIR}/dynamic_flac.c
