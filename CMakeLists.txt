@@ -49,6 +49,9 @@ else()
     -fpermissive -Wl,--export-all-symbols)
 endif()
 
+target_compile_definitions(gfc PRIVATE
+  $<$<CONFIG:Debug>:DEBUG_BUILD>
+)
 
 #
 # Game
@@ -75,6 +78,10 @@ target_include_directories(pathfinder PRIVATE
 
 target_link_libraries(pathfinder PRIVATE
     SDLmain gfc
+)
+
+target_compile_definitions(pathfinder PRIVATE
+  $<$<CONFIG:Debug>:DEBUG_BUILD>
 )
 
 
