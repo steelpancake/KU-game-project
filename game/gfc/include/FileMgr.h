@@ -15,6 +15,7 @@ jarek@kingston.ac.uk
 #ifndef __FILE_LOADER_H__
 #define __FILE_LOADER_H__
 
+#include "Debug.h"
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -86,8 +87,6 @@ public:
                  sizeof(fname), ext, sizeof(ext));
     std::string baseDir = std::string(drive) + std::string(dir);
 #elif __linux__
-    // TODO: fix linux not finding files unless current directory is
-    // ./game/images
     auto proc_path = fs::path("/proc/self/exe");
     auto real_path = fs::read_symlink(proc_path);
     if (!fs::exists(real_path))
@@ -127,10 +126,10 @@ public:
       std::string p = respath.substr(i, j - i);
 
       std::ifstream f(p + filename);
-      // std::cout << "ifstream test: " << (p + filename) << std::endl;
+      LOG_DEBUG() << "ifstream test: " << (p + filename) << std::endl;
       if (f.good()) {
         f.close();
-        // std::cout << "ifstream good: " << (p + filename) << std::endl;
+        LOG_DEBUG() << "ifstream good: " << (p + filename) << std::endl;
         return p + filename;
       }
 
