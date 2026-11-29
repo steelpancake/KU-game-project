@@ -42,9 +42,9 @@ unsigned char NO_IMAGE[] = {
 CFileMgr<SDL_Surface> &CGraphics::GetFileMgr() {
   static CFileMgr<SDL_Surface> mgr(
 #if defined(_WIN32)
-      "%;%images\\;.\\;images\\",
+      "%;%images\\;.\\;images\\;game\\images\\",
 #elif defined(__linux__)
-      "%;%images/;.\\;images/",
+      "%;%images/;./;images/;game/images/",
 #endif
       [](std::string filename) { return IMG_Load(filename.c_str()); },
       [](SDL_Surface *pSurface) { SDL_FreeSurface(pSurface); });

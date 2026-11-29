@@ -26,9 +26,9 @@ int CSoundPlayer::c_cnt = 0;
 
 CFileMgr<Mix_Music> CSound::c_filemgr(
 #if defined(_WIN32)
-    "%;%sounds\\;.\\;sounds\\",
+    "%;%sounds\\;.\\;sounds\\;game\\sounds\\",
 #elif defined(__linux__)
-    "%;%sounds/;./;sounds/",
+    "%;%sounds/;./;sounds/;game/sounds/",
 #endif
     [](std::string filename) { return Mix_LoadMUS(filename.c_str()); },
     [](Mix_Music *pMusic) { Mix_FreeMusic(pMusic); });

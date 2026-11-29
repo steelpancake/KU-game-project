@@ -92,7 +92,7 @@ public:
     auto real_path = fs::read_symlink(proc_path);
     if (!fs::exists(real_path))
       throw "baseDir does not exist";
-    auto baseDir = std::string(real_path);
+    auto baseDir = std::string(real_path.parent_path()) + "/";
 #endif
     respath = path;
     if (respath[respath.size() - 1] != ';')
@@ -127,8 +127,10 @@ public:
       std::string p = respath.substr(i, j - i);
 
       std::ifstream f(p + filename);
+      // std::cout << "ifstream test: " << (p + filename) << std::endl;
       if (f.good()) {
         f.close();
+        // std::cout << "ifstream good: " << (p + filename) << std::endl;
         return p + filename;
       }
 
