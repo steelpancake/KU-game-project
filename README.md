@@ -71,3 +71,5 @@ If CMake reports a missing SDL 1.2 library, install the matching `libsdl*1.2-dev
 ## CFileMgr in gfc/include/FileMgr.h
 CFileMgr is used by Graphics.cpp and Sound.cpp. The port defines GetFileMgr() which is a function returning a reference to a contained static CFileMgr in each file. Any code refering to the previous static c_filemgr is replaced with GetFileMgr()
 ## No console is opened in Linux
+## Debug.h
+./game/gfc/include/Debug.h contains logging utilities
