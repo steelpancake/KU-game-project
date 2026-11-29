@@ -22,6 +22,47 @@ SDL_mixer
 # Running on Linux
 * must compile in an environment with sdl 1.2 source files (sdl 1.2 compat is not supported, only real sdl 1.2)
 * make sure there is a link to game/images wherever the executable is
+Replace the `# Running on Linux` section with this:
+
+# Running on Linux
+* must compile in an environment with real SDL 1.2 (sdl12-compat is not supported)
+* make sure there is a link to game/images wherever the executable is
+* the game needs an `arial.ttf` font next to the executable. No font is included in the repo, so link any TTF file to that name
+
+## Building and running in distrobox (Ubuntu 22.04)
+Ubuntu 22.04 ships real SDL 1.2 packages, so it avoids sdl12-compat.
+
+Create the container once, from the host:
+```
+distrobox create -n sdl12 -i ubuntu:22.04
+```
+
+Enter it and install the build tools and SDL 1.2:
+```
+distrobox enter sdl12
+sudo apt update
+sudo apt install build-essential cmake libsdl1.2-dev libsdl-image1.2-dev fonts-dejavu-core just
+```
+
+Configure and build from the repository root, in a separate build directory:
+```
+just config-debug-linux
+just build-debug-linux
+```
+
+Link the assets and a font into the build directory:
+```
+cd debug-linux
+ln -s ../game/images images
+```
+
+Run the game from the build directory:
+```
+./pathfinder
+```
+
+If CMake reports a missing SDL 1.2 library, install the matching `libsdl*1.2-dev` package and run the configure step again. Delete `build-sdl12` first if the failed lookup is still cached.
+
 
 # Linux: Currently Unsupported
 * audio (not tested)
