@@ -20,7 +20,7 @@ SDL_mixer
 
 
 # Running on Linux
-* must compile in an environment with sdl 1.2 source files
+* must compile in an environment with sdl 1.2 source files (sdl 1.2 compat is not supported, only real sdl 1.2)
 * make sure there is a link to game/images wherever the executable is
 
 # Linux: Currently Unsupported
