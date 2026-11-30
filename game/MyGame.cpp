@@ -1,26 +1,24 @@
 #include "MyGame.h"
 #include "stdafx.h"
 
-#pragma warning(disable : 4244)
+// READ THIS
+// This application contains a Mario character sprite that is updated and drawn
+// as all other sprites See OnInitialise function for an example of loading the
+// sprite with animation files See OnKeyDown for how various animation sequences
+// are switched when arrow keys are pressed See OnKeyUp for how to switch off
+// the animation and revert to a static image
 
-char *CMyGame::m_tileLayout[12] = {
-    "XXXXXXXXXXXXXXXXXXXX", "X     XX        XX X", "X         XXXX     X",
-    "X     XX  XXXX  XX X", "XXXXX XX        XX X", "XXXXX XXXXXXXXX XX X",
-    "X     XXXXXXXXX XX X", "X  XXXXX     XX    X", "X XXXXXX XX  XXXXX X",
-    "X XXX    XX  XXXXX X", "X                  X", "XXXXXXXXXXXXXXXXXXXX",
-};
+// For an example of pixel-level hit test - check OnUpdate function
 
 CMyGame::CMyGame(void)
-    : m_npc(500, 96, 64, 64, 0),
-      m_pumpkin(-100, -100, "pumpkin22.png", CColor::White(), 0) {
-  m_npc.LoadAnimation("spider64.png", "walk",
-                      CSprite::Sheet(4, 2).Col(0).From(0).To(1));
-  m_npc.LoadAnimation("spider64.png", "idle",
-                      CSprite::Sheet(4, 2).Col(2).From(0).To(1));
-  m_npc.SetAnimation("idle", 4);
+    : sprite(400, 300, 0, 0, 0),
+      obstacle(400, 300, "obstacle.png", CColor::Blue(), 0) {
+  // TODO: add initialisation here
 }
 
-CMyGame::~CMyGame(void) {}
+CMyGame::~CMyGame(void) {
+  // TODO: add destruction code here
+}
 
 /////////////////////////////////////////////////////
 // Per-Frame Callback Funtions (must be implemented!)
@@ -28,39 +26,44 @@ CMyGame::~CMyGame(void) {}
 void CMyGame::OnUpdate() {
   Uint32 t = GetTime();
 
-  // NPC: follow the waypoints
-  if (!m_waypoints.empty()) {
-    // If NPC not moving, start moving to the first waypoint
-    if (m_npc.GetSpeed() < 1) {
-      m_npc.SetSpeed(500);
-      m_npc.SetAnimation("walk");
-      m_npc.SetDirection(m_waypoints.front() - m_npc.GetPosition());
-      m_npc.SetRotation(m_npc.GetDirection() - 90);
-    }
+  CVector pos = sprite.GetPos();
 
-    // Passed the waypoint?
-    CVector v = m_waypoints.front() - m_npc.GetPosition();
-    if (Dot(m_npc.GetVelocity(), v) < 0) {
-      // Stop movement
-      m_waypoints.pop_front();
-      if (m_waypoints.empty())
-        m_npc.SetAnimation("idle");
-      m_npc.SetVelocity(0, 0);
-      m_npc.SetRotation(0);
-    }
+  obstacle.Update(t);
+  sprite.Update(t);
+
+  if (sprite.HitTest(&obstacle)) {
+    // additional test - probe 0.2 second in the future
+    sprite.Update(t + 200);
+    bool bHit = sprite.HitTest(&obstacle);
+    sprite.Update(t); // back from the future
+
+    if (bHit)
+      sprite.SetPosition(pos); // if still an obstacle - don't move!
   }
-
-  m_npc.Update(t);
 }
 
 void CMyGame::OnDraw(CGraphics *g) {
-  // for (NODE n : m_graph)
-  //	for ccls nvim cross compile(CONNECTION c : n.conlist)
-  //		g->DrawLine(n.pos, m_graph[c.nEnd].pos, CColor::Black());
-  m_nodes.for_each(&CSprite::Draw, g);
-  m_tiles.for_each(&CSprite::Draw, g);
-  m_pumpkin.Draw(g);
-  m_npc.Draw(g);
+  // scrolling position is set so that to revert mario's character to (400, 300)
+  CVector scroll = CVector(400, 300) - sprite.GetPos();
+
+  // minimum and maximum values for the scroll - at the edges of the playfield
+  if (scroll.m_x < -624)
+    scroll.m_x = -624;
+  if (scroll.m_y < -724)
+    scroll.m_y = -724;
+  if (scroll.m_x > 624)
+    scroll.m_x = 624;
+  if (scroll.m_y > 724)
+    scroll.m_y = 724;
+
+  // scroll and draw
+  g->SetScrollPos(scroll);
+  obstacle.Draw(g);
+  sprite.Draw(g);
+
+  g->SetScrollPos();
+  //*g << bottom << center << font(12) << "Mario character based on the original
+  //graphics by Nintendo"; *g << up << endl << scroll.m_x << ", " << scroll.m_y;
 }
 
 /////////////////////////////////////////////////////
@@ -68,63 +71,45 @@ void CMyGame::OnDraw(CGraphics *g) {
 
 // one time initialisation
 void CMyGame::OnInitialize() {
-  // Create Nodes
+  // The mario2.png file contains a grid of animation frames (small images)
+  // There are four rows of 6 images in each
+  // Each row represents a single animation sequence (go left, go down, go right
+  // and go up) The image #4 in the row #1 represents Mario standing. Rows and
+  // cols are counted from 0, left to right and bottom to top.
 
-  // int i = 0;
-  // for (NODE n : m_graph)
-  //{
-  //	stringstream s;
-  //	s << i++;
-  //	m_nodes.push_back(new CSpriteOval(n.pos, 12, CColor::White(),
-  // CColor::Black(), 0)); 	m_nodes.push_back(new CSpriteText(n.pos,
-  // "arial.ttf", 14, s.str(), CColor::Black(), 0));
-  // }
+  // Images can be stored as sprite properties, which can be identified by a
+  // text label, or by a text label and a numerical index
 
-  // Create Tiles
-  for (int y = 0; y < 12; y++)
-    for (int x = 0; x < 20; x++) {
-      if (m_tileLayout[y][x] == ' ')
-        continue;
+  // first, store the static "standing" image as a "stand" image property
+  sprite.LoadImage("mario2.png", "stand", CSprite::Sheet(6, 4).Tile(4, 1),
+                   CColor::Green(133));
 
-      int nTile = 5;
-      if (y > 0 && m_tileLayout[y - 1][x] == ' ')
-        nTile -= 3;
-      if (y < 11 && m_tileLayout[y + 1][x] == ' ')
-        nTile += 3;
-      if (x > 0 && m_tileLayout[y][x - 1] == ' ')
-        nTile--;
-      if (x < 20 && m_tileLayout[y][x + 1] == ' ')
-        nTile++;
-      if (nTile == 5 && x > 0 && y > 0 && m_tileLayout[y - 1][x - 1] == ' ')
-        nTile = 14;
-      if (nTile == 5 && x < 20 && y > 0 && m_tileLayout[y - 1][x + 1] == ' ')
-        nTile = 13;
-      if (nTile == 5 && x > 0 && y < 11 && m_tileLayout[y + 1][x - 1] == ' ')
-        nTile = 11;
-      if (nTile == 5 && x < 20 && y < 11 && m_tileLayout[y + 1][x + 1] == ' ')
-        nTile = 10;
+  sprite.LoadAnimation("mario2.png", "walk_left",
+                       CSprite::Sheet(6, 4).Row(0).From(2).To(5),
+                       CColor::Green(133));
+  sprite.LoadAnimation("mario2.png", "walk_down",
+                       CSprite::Sheet(6, 4).Row(1).From(2).To(5),
+                       CColor::Green(133));
+  sprite.LoadAnimation("mario2.png", "walk_right",
+                       CSprite::Sheet(6, 4).Row(2).From(2).To(5),
+                       CColor::Green(133));
+  sprite.LoadAnimation("mario2.png", "walk_up",
+                       CSprite::Sheet(6, 4).Row(3).From(2).To(5),
+                       CColor::Green(133));
 
-      nTile--;
-      m_tiles.push_back(new CSprite(
-          x * 64.f + 32.f, y * 64.f + 32.f,
-          new CGraphics("tiles.png", 3, 5, nTile % 3, nTile / 3), 0));
-    }
+  // set the static image as stored in "stand" property
+  sprite.SetImage("stand");
 }
 
-// called when a new game is requested (e.g. when F2 pressed)
-// use this function to prepare a menu or a welcome screen
+// called at the start of a new game - display menu here
 void CMyGame::OnDisplayMenu() {
-  StartGame(); // exits the menu mode and starts the game mode
+  StartGame(); // this allows to start the game immediately
 }
 
-// called when a new game is started
-// as a second phase after a menu or a welcome screen
+// called when Game Mode entered
 void CMyGame::OnStartGame() {}
 
-// called when a new level started - first call for nLevel = 1
-void CMyGame::OnStartLevel(Sint16 nLevel) {}
-
-// called when the game is over
+// called when Game is Over
 void CMyGame::OnGameOver() {}
 
 // one time termination code
@@ -140,9 +125,35 @@ void CMyGame::OnKeyDown(SDLKey sym, SDLMod mod, Uint16 unicode) {
     PauseGame();
   if (sym == SDLK_F2)
     NewGame();
+
+  // for each arrow key, set the proper motion
+  // and set the animation sequence stored as an indexed image property
+  // Each animated sequence starts at frame 2 (frames 0 and 1 are not used) and
+  // is 4 frames long Each image to be displayed for 100 ms
+  if (sym == SDLK_UP) {
+    sprite.SetVelocity(0, 54);
+    sprite.SetAnimation("walk_up");
+  }
+  if (sym == SDLK_DOWN) {
+    sprite.SetVelocity(0, -54);
+    sprite.SetAnimation("walk_down");
+  }
+  if (sym == SDLK_RIGHT) {
+    sprite.SetVelocity(150, 0);
+    sprite.SetAnimation("walk_right");
+  }
+  if (sym == SDLK_LEFT) {
+    sprite.SetVelocity(-150, 0);
+    sprite.SetAnimation("walk_left");
+  }
 }
 
-void CMyGame::OnKeyUp(SDLKey sym, SDLMod mod, Uint16 unicode) {}
+void CMyGame::OnKeyUp(SDLKey sym, SDLMod mod, Uint16 unicode) {
+  // immobilise the sprite
+  sprite.SetVelocity(0, 0);
+  // set the static image as stored in "stand" property
+  sprite.SetImage("stand");
+}
 
 /////////////////////////////////////////////////////
 // Mouse Events Handlers
@@ -150,22 +161,7 @@ void CMyGame::OnKeyUp(SDLKey sym, SDLMod mod, Uint16 unicode) {}
 void CMyGame::OnMouseMove(Uint16 x, Uint16 y, Sint16 relx, Sint16 rely,
                           bool bLeft, bool bRight, bool bMiddle) {}
 
-void CMyGame::OnLButtonDown(Uint16 x, Uint16 y) {
-  CVector v(x, y); // destination
-
-  // Place the Pumpkin at the clicked position
-  m_pumpkin.SetPosition(v);
-
-  // check if the move is legal
-
-  // find the first node: the closest to the NPC
-
-  // find the last node: the closest to the destination
-
-  // remove the current way points and reset the NPC
-
-  // call the path finding algorithm to complete the waypoints
-}
+void CMyGame::OnLButtonDown(Uint16 x, Uint16 y) {}
 
 void CMyGame::OnLButtonUp(Uint16 x, Uint16 y) {}
 

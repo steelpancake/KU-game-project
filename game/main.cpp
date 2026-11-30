@@ -1,15 +1,15 @@
-#include "MyGame.h"
 #include "stdafx.h"
+#include "MyGame.h"
 
 CMyGame game;
 CGameApp app;
 
-int main(int argc, char *argv[]) {
-  // app.DebugMemoryLeaks();
-  app.OpenWindow(1280, 768, "Pathfinder");
-  // app.OpenFullScreen(1280, 768, 24);
-  // app.OpenConsole();
-  app.SetClearColor(CColor::White());
-  app.Run(&game);
-  return (0);
+int main(int argc, char* argv[])
+{
+	app.OpenWindow(800, 600, "My Game!");
+	//app.OpenFullScreen(800, 600, 24);
+	app.SetFPS(25);
+	app.SetClearColor(CColor::LightYellow());
+	app.Run(&game);
+	return(0);
 }

@@ -1,18 +1,14 @@
 #pragma once
+
 #include "GFC.h"
 
 class CMyGame : public CGame {
-  CSprite m_npc;                 // Spider
-  CSprite m_pumpkin;             // Pumpkin
-  CSpriteList m_tiles;           // Tiles
-  CSpriteList m_nodes;           // Nodes
-  static char *m_tileLayout[12]; // Tiles layout
-
-  std::list<CVector> m_waypoints;
-
 public:
   CMyGame(void);
   ~CMyGame(void);
+
+  CSprite sprite;
+  CSprite obstacle;
 
   // Per-Frame Callback Funtions (must be implemented!)
   virtual void OnUpdate();
@@ -22,7 +18,6 @@ public:
   virtual void OnInitialize();
   virtual void OnDisplayMenu();
   virtual void OnStartGame();
-  virtual void OnStartLevel(Sint16 nLevel);
   virtual void OnGameOver();
   virtual void OnTerminate();
 
