@@ -63,7 +63,8 @@ void CMyGame::OnDraw(CGraphics *g) {
 
   g->SetScrollPos();
   //*g << bottom << center << font(12) << "Mario character based on the original
-  //graphics by Nintendo"; *g << up << endl << scroll.m_x << ", " << scroll.m_y;
+  // graphics by Nintendo"; *g << up << endl << scroll.m_x << ", " <<
+  // scroll.m_y;
 }
 
 /////////////////////////////////////////////////////
@@ -131,11 +132,11 @@ void CMyGame::OnKeyDown(SDLKey sym, SDLMod mod, Uint16 unicode) {
   // Each animated sequence starts at frame 2 (frames 0 and 1 are not used) and
   // is 4 frames long Each image to be displayed for 100 ms
   if (sym == SDLK_UP) {
-    sprite.SetVelocity(0, 54);
+    sprite.SetVelocity(0, 150);
     sprite.SetAnimation("walk_up");
   }
   if (sym == SDLK_DOWN) {
-    sprite.SetVelocity(0, -54);
+    sprite.SetVelocity(0, -150);
     sprite.SetAnimation("walk_down");
   }
   if (sym == SDLK_RIGHT) {
