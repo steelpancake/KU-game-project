@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Entity.h"
 #include "GFC.h"
 
 class CMyGame : public CGame {
@@ -7,7 +8,9 @@ public:
   CMyGame(void);
   ~CMyGame(void);
 
-  CSprite sprite;
+  Player player;
+  void UpdatePlayerInput();
+
   CSprite obstacle;
 
   // Per-Frame Callback Funtions (must be implemented!)

@@ -63,6 +63,7 @@ if(WIN32)
 add_executable(pathfinder
     game/main.cpp
     game/MyGame.cpp
+    game/Entity.cpp
     game/winmain.cpp
 )
 target_link_options(pathfinder PRIVATE -mwindows)
@@ -70,6 +71,7 @@ else()
 add_executable(pathfinder
     game/main.cpp
     game/MyGame.cpp
+    game/Entity.cpp
 )
 endif()
 
