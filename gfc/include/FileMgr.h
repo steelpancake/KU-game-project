@@ -117,7 +117,8 @@ public:
     if (*drive || *dir)
       return filename; // full path specified, no scan
 #elif __linux__
-
+    if (!filename.empty() && filename[0] == '/')
+      return filename;
 #endif
 
     // use path to resolve the filename

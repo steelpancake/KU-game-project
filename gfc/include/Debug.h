@@ -38,10 +38,12 @@ public:
   }
 
   ~Line() {
-    m_target << m_text.str();
-    if (!m_at_line_start)
-      m_target << '\n';
-    m_target << std::flush;
+    if (&m_target != NULL) {
+      m_target << m_text.str();
+      if (!m_at_line_start)
+        m_target << '\n';
+      m_target << std::flush;
+    }
   }
 
   // Any value: format it, then add the text.
@@ -100,10 +102,7 @@ private:
 } // namespace dbg
 
 #if LOG_LEVEL >= 0
-#define LOG_FATAL()                                                            \
-  if (b)                                                                       \
-    throw std::exception();                                                    \
-  dbg::Line(std::cerr, "FATAL", __FILE__, __LINE__, __func__)
+#define LOG_FATAL() dbg::Line(std::cerr, "FATAL", __FILE__, __LINE__, __func__);
 #else
 #define LOG_FATAL()
 #endif

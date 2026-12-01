@@ -64,6 +64,8 @@ add_executable(pathfinder
     game/main.cpp
     game/MyGame.cpp
     game/Entity.cpp
+    game/Tiles.cpp
+    game/tinyxml2.cpp
     game/winmain.cpp
 )
 target_link_options(pathfinder PRIVATE -mwindows)
@@ -72,6 +74,8 @@ add_executable(pathfinder
     game/main.cpp
     game/MyGame.cpp
     game/Entity.cpp
+    game/Tiles.cpp
+    game/tinyxml2.cpp
 )
 endif()
 
