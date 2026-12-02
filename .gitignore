@@ -16,4 +16,5 @@ release-linux
 release-win
 debug-linux
 debug-win
+*.tiled-session
 .ccls-cache/
