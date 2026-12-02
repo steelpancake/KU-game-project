@@ -2,6 +2,7 @@
 
 #include "Entity.h"
 #include "GFC.h"
+#include "Tiles.h"
 
 class CMyGame : public CGame {
 public:
@@ -9,6 +10,7 @@ public:
   ~CMyGame(void);
 
   Player player;
+  TileMap *tilemap;
   void UpdatePlayerInput();
 
   CSprite obstacle;

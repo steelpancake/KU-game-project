@@ -8,7 +8,7 @@ public:
   float health = 10;
   float Damage(float amount) { health = health - amount; }
 
-  float speed = 128; // pixels per second
+  float speed = 256; // pixels per second
 };
 
 class Player : public Entity {

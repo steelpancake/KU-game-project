@@ -12,7 +12,7 @@
 
 CMyGame::CMyGame(void)
     : player(400, 300, 0, 0, 0),
-      obstacle(400, 300, "../pixel_art/texture2x/Scene Overview.png",
+      obstacle(400, 300, "pixel_art/texture2x/Scene Overview.png",
                CColor::Blue(), 0) {
   // TODO: add initialisation here
 }
@@ -46,6 +46,7 @@ void CMyGame::OnUpdate() {
 
   player.UpdatePosition();
 
+  tilemap->Update(t);
   obstacle.Update(t);
   player.Update(t);
 
@@ -78,13 +79,18 @@ void CMyGame::OnDraw(CGraphics *g) {
 
   // scroll and draw
   g->SetScrollPos(scroll);
-  obstacle.Draw(g);
+  // obstacle.Draw(g);
+  {
+    auto l = LOG_DEBUG();
+    l << "calling draw";
+  }
+  tilemap->Draw(g);
   player.Draw(g);
 
-  g->SetScrollPos();
+  // g->SetScrollPos();
   //*g << bottom << center << font(12) << "Mario character based on the original
-  // graphics by Nintendo"; *g << up << endl << scroll.m_x << ", " <<
-  // scroll.m_y;
+  //  graphics by Nintendo"; *g << up << endl << scroll.m_x << ", " <<
+  //  scroll.m_y;
 }
 
 /////////////////////////////////////////////////////
@@ -120,6 +126,9 @@ void CMyGame::OnInitialize() {
 
   // set the static image as stored in "stand" property
   player.SetImage("stand");
+
+  CFileMgr<TileMap> &tm_filemgr = TileHelper::GetTMFileMgr();
+  tilemap = tm_filemgr.Load("maps/level01.tmx");
 }
 
 // called at the start of a new game - display menu here
