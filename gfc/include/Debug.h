@@ -37,7 +37,7 @@ public:
     new_info_line(m_tag, m_file, m_line, m_func);
   }
 
-  ~Line() {
+  void flush() {
     if (&m_target != NULL) {
       m_target << m_text.str();
       if (!m_at_line_start)
@@ -45,6 +45,8 @@ public:
       m_target << std::flush;
     }
   }
+
+  ~Line() { flush(); }
 
   // Any value: format it, then add the text.
   template <class T> Line &operator<<(const T &value) {
