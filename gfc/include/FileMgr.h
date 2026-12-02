@@ -57,7 +57,8 @@ public:
            std::function<void(T *)> deleteHandler) {
     SetPathString(path);
     m_loadHandler = loadHandler;
-    std::cerr << "loader set\n";
+    auto l = LOG_DEBUG();
+    l << "loader set\n";
     m_deleteHandler = deleteHandler;
   }
 
@@ -136,7 +137,7 @@ public:
       i = j + 1;
       j = respath.find_first_of(";", i);
     }
-    return filename;
+    return "";
   }
 
   T *Load(std::string filename) {
