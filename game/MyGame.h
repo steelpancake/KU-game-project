@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Bullet.h"
+#include "Enemy.h"
 #include "Entity.h"
 #include "GFC.h"
 #include "Tiles.h"
@@ -10,8 +12,14 @@ public:
   ~CMyGame(void);
 
   Player player;
+  Enemy enemy;
   TileMap *tilemap;
+  TileMapVisualizer *viz;
+  BulletManager *blt_mgr;
   void UpdatePlayerInput();
+
+  CVector CameraScroll();
+  CVector PlayerScreenPos();
 
   CSprite obstacle;
 

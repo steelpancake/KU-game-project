@@ -5,12 +5,15 @@
 #include "Debug.h"
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstring>
 #include <iostream>
 #include <iterator>
 #include <sstream>
 #include <string>
 #include <vector>
+
+constexpr float kSqrt2 = 1.41421356f;
 
 //
 // CFileMgr
@@ -88,7 +91,7 @@ static bool ParseCsvGids(const std::string &raw, size_t expected,
 
 bool Tile::SetProps(tinyxml2::XMLElement *e) {
   {
-    auto l = LOG_DEBUG();
+    // auto l = LOG_DEBUG();
   }
   const char *search_str = "property";
   int i = 0;
@@ -105,7 +108,7 @@ bool Tile::SetProps(tinyxml2::XMLElement *e) {
       return false;
     }
 
-    if (prop->QueryStringAttribute("value", &val))
+    if (prop->QueryStringAttribute("value", &val) == tinyxml2::XML_SUCCESS)
       value = val;
     else {
       return false;
@@ -345,6 +348,12 @@ bool TileMap::GenerateLayerTiles() {
     if (!GenerateSingleLayerTiles(gids))
       return false;
   }
+  {
+    auto l = LOG_DEBUG();
+    l << "FINISH    tilemap:" << this;
+  }
+  pather = std::make_unique<micropather::MicroPather>(
+      this, static_cast<unsigned>(w * h), 8);
   return true;
 }
 
@@ -368,7 +377,12 @@ bool TileMap::GenerateSingleLayerTiles(std::vector<uint32_t> gids) {
     if (gid == 0) {
       continue;
     }
+
+    auto l = LOG_DEBUG();
     uint32_t ts_index = gid - first_gid;
+
+    l << " ts_index= " << ts_index << std::endl;
+    l.flush();
 
     Tile *src_tile = ts->tiles[ts_index];
 
@@ -380,8 +394,8 @@ bool TileMap::GenerateSingleLayerTiles(std::vector<uint32_t> gids) {
     // adjusted to gfc's y flip
     CVector gfc_graph = CVector(img.X(), img_max.X() - img.Y() - 1);
     // actual pixel position
-    CVector sprite_pos =
-        CVector(data.X(), (float)h - data.Y() - 1) * CVector(tw, th);
+    CVectorI sprite = CVectorI(data.X(), h - data.Y() - 1);
+    CVector sprite_pos = sprite * CVectorI(tw, th);
 
     {
       auto l = LOG_DEBUG();
@@ -399,10 +413,9 @@ bool TileMap::GenerateSingleLayerTiles(std::vector<uint32_t> gids) {
       auto l = LOG_DEBUG();
       l << "X= " << img.X() << " Y= " << img.Y() << std::endl;
       l << "x= " << data.X() << " y= " << data.Y() << std::endl;
-      l << "gid= " << gid << " i= " << i << " img_y_max= " << img_max.Y()
-        << " ts_index= " << ts_index << std::endl;
+      l << "gid= " << gid << " i= " << i << " img_y_max= " << img_max.Y();
       l << "ts= " << &ts;
-      layer[i] = std::move((tile));
+      layer[sprite.Y() * w + sprite.X()] = std::move((tile));
     }
   }
   layers.push_back(std::move((layer)));
@@ -425,5 +438,177 @@ void TileMap::Update(uint32_t t) {
       if (tile)
         tile->Update(t);
     }
+  }
+}
+
+void TileMap::StateToXY(void *state, int *x, int *y) {
+  intptr_t index = reinterpret_cast<intptr_t>(state);
+  *x = static_cast<int>(index % w);
+  *y = static_cast<int>(index / w);
+}
+
+void *TileMap::XYToState(int x, int y) {
+  return reinterpret_cast<void *>(static_cast<intptr_t>(y * w + x));
+}
+
+float TileMap::LeastCostEstimate(void *stateStart, void *stateEnd) {
+  int xStart, yStart, xEnd, yEnd;
+  StateToXY(stateStart, &xStart, &yStart);
+  StateToXY(stateEnd, &xEnd, &yEnd);
+
+  /* Compute the minimum path cost using distance measurement. It is possible
+     to compute the exact minimum path using the fact that you can move only
+     on a straight line or on a diagonal, and this will yield a better result.
+  */
+  int dx = xStart - xEnd;
+  int dy = yStart - yEnd;
+  return (float)sqrt((double)(dx * dx) + (double)(dy * dy));
+}
+
+bool TileMap::IsWalkable(int x, int y) const {
+  if (x < 0 || y < 0 || x >= w || y >= h)
+    return false;
+  if (layer_gids.empty())
+    return false;
+
+  const std::vector<uint32_t> &gids = layer_gids[0];
+  // gfc y is up, CSV row is down
+  int csv_row = h - 1 - y;
+  size_t csv_index = static_cast<size_t>(csv_row) * w + x;
+  if (csv_index >= gids.size())
+    return false;
+
+  return gids[csv_index] != 0;
+}
+
+bool TileMap::IsBlockingCell(int x, int y) const {
+  if (x < 0 || y < 0 || x >= w || y >= h)
+    return true; // the map edge stops bullets
+
+  if (layer_gids.size() < 2)
+    return false; // no collision layer, nothing blocks
+
+  const std::vector<uint32_t> &gids = layer_gids[1];
+  size_t csv_index = static_cast<size_t>(h - 1 - y) * w + x;
+  if (csv_index >= gids.size())
+    return true;
+
+  return gids[csv_index] != 0;
+}
+
+// Center of cell (x, y) in world space. Tiles are drawn centered here.
+CVector TileMap::CellOrigin(int x, int y) const {
+  return CVector(static_cast<float>(x * tw), static_cast<float>(y * th));
+}
+
+bool TileMap::WorldToCell(const CVector &pos, int *x, int *y) const {
+  CVector off = Offset();
+  int cx = static_cast<int>(std::floor((pos.X() - off.X()) / tw));
+  int cy = static_cast<int>(std::floor((pos.Y() - off.Y()) / th));
+  if (cx < 0 || cy < 0 || cx >= w || cy >= h)
+    return false;
+  *x = cx;
+  *y = cy;
+  return true;
+}
+
+void TileMap::AdjacentCost(void *state,
+                           MP_VECTOR<micropather::StateCost> *adjacent) {
+  static const int dx[8] = {1, 1, 0, -1, -1, -1, 0, 1};
+  static const int dy[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+  static const float cost[8] = {1.0f, kSqrt2, 1.0f, kSqrt2,
+                                1.0f, kSqrt2, 1.0f, kSqrt2};
+
+  int x, y;
+  StateToXY(state, &x, &y);
+
+  for (int i = 0; i < 8; i++) {
+    int nx = x + dx[i];
+    int ny = y + dy[i];
+    if (!IsWalkable(nx, ny))
+      continue;
+
+    micropather::StateCost next = {XYToState(nx, ny), cost[i]};
+    adjacent->push_back(next);
+  }
+}
+
+void TileMap::PrintStateInfo(void *state) {
+  int x, y;
+  StateToXY(state, &x, &y);
+  auto l = LOG_DEBUG();
+  l << "(" << x << "," << y << ")";
+}
+
+bool TileMap::FindPath(int sx, int sy, int ex, int ey,
+                       std::vector<std::pair<int, int>> *out) {
+  out->clear();
+  if (!pather)
+    return false;
+
+  MP_VECTOR<void *> states;
+  float total_cost = 0.0f;
+  int result =
+      pather->Solve(XYToState(sx, sy), XYToState(ex, ey), &states, &total_cost);
+  if (result != micropather::MicroPather::SOLVED)
+    return false;
+
+  for (unsigned i = 0; i < states.size(); i++) {
+    int x, y;
+    StateToXY(states[i], &x, &y);
+    out->emplace_back(x, y);
+  }
+  return true;
+}
+
+bool TileMap::RayCast(const CVector &from, const CVector &to) const {
+  float dx = to.X() - from.X();
+  float dy = to.Y() - from.Y();
+  int steps = static_cast<int>(std::ceil(std::sqrt(dx * dx + dy * dy)));
+
+  for (int i = 0; i <= steps; i++) {
+    float t = steps > 0 ? static_cast<float>(i) / steps : 0.0f;
+    CVector p(from.X() + dx * t, from.Y() + dy * t);
+    int x, y;
+    if (!WorldToCell(p, &x, &y) || IsBlockingCell(x, y))
+      return true; // off the map or inside a wall
+  }
+  return false;
+}
+
+//
+// TileMapVisualizer
+//
+
+static void DrawDot(CGraphics *g, const CVector &center, float size,
+                    CColor color) {
+  const float half = size / 2.0f;
+  CRectangle rect(static_cast<Sint16>(center.X() - half),
+                  static_cast<Sint16>(center.Y() - half),
+                  static_cast<Sint16>(size), static_cast<Sint16>(size));
+  g->FillRect(rect, color);
+}
+
+CVector TileMapVisualizer::TileCenter(int x, int y) const {
+  return m_map->CellOrigin(x, y);
+}
+
+static CColor TileMapVisualizerPathColor(size_t i, size_t last) {
+  if (i == 0)
+    return CColor(0, 255, 0); // start: green
+  if (i == last)
+    return CColor(255, 0, 0); // goal: red
+  return CColor(255, 255, 0); // path: yellow
+}
+
+void TileMapVisualizer::Draw(CGraphics *g) const {
+  if (!m_visible || m_path.empty())
+    return;
+
+  const size_t last = m_path.size() - 1;
+  for (size_t i = 0; i < m_path.size(); i++) {
+    CVector center = TileCenter(m_path[i].first, m_path[i].second);
+    // l << "center: " << center.X() << "," << center.Y() << std::endl;
+    DrawDot(g, center, m_dot_size, TileMapVisualizerPathColor(i, last));
   }
 }

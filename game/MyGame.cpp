@@ -1,4 +1,5 @@
 #include "MyGame.h"
+#include "Entity.h"
 #include "stdafx.h"
 
 // READ THIS
@@ -15,7 +16,8 @@ CMyGame::CMyGame(void)
       obstacle(400, 300, "pixel_art/texture2x/Scene Overview.png",
                CColor::Blue(), 0) {
   // TODO: add initialisation here
-}
+  enemy = Enemy(500, 600, 0, 0, 0);
+};
 
 CMyGame::~CMyGame(void) {
   // TODO: add destruction code here
@@ -41,14 +43,17 @@ void CMyGame::UpdatePlayerInput() {
 }
 
 void CMyGame::OnUpdate() {
-  UpdatePlayerInput();
   Uint32 t = GetTime();
+  UpdatePlayerInput();
 
   player.UpdatePosition();
+  enemy.Think(player.GetPos(), t);
 
   tilemap->Update(t);
   obstacle.Update(t);
   player.Update(t);
+  enemy.Update(t);
+  blt_mgr->Update(t);
 
   /*
   if (player.HitTest(&obstacle)) {
@@ -65,18 +70,7 @@ void CMyGame::OnUpdate() {
 
 void CMyGame::OnDraw(CGraphics *g) {
   // scrolling position is set so that to revert mario's character to (400, 300)
-  CVector scroll = CVector(400, 300) - player.GetPos();
-
-  // minimum and maximum values for the scroll - at the edges of the playfield
-  if (scroll.m_x < -624)
-    scroll.m_x = -624;
-  if (scroll.m_y < -724)
-    scroll.m_y = -724;
-  if (scroll.m_x > 624)
-    scroll.m_x = 624;
-  if (scroll.m_y > 724)
-    scroll.m_y = 724;
-
+  CVector scroll = CameraScroll();
   // scroll and draw
   g->SetScrollPos(scroll);
   // obstacle.Draw(g);
@@ -85,7 +79,11 @@ void CMyGame::OnDraw(CGraphics *g) {
     l << "calling draw";
   }
   tilemap->Draw(g);
+  if (viz)
+    viz->Draw(g);
+  enemy.Draw(g);
   player.Draw(g);
+  blt_mgr->Draw(g);
 
   // g->SetScrollPos();
   //*g << bottom << center << font(12) << "Mario character based on the original
@@ -129,6 +127,32 @@ void CMyGame::OnInitialize() {
 
   CFileMgr<TileMap> &tm_filemgr = TileHelper::GetTMFileMgr();
   tilemap = tm_filemgr.Load("maps/level01.tmx");
+
+  viz = new TileMapVisualizer(tilemap);
+
+  blt_mgr = new BulletManager(tilemap);
+
+  int sx = 1, sy = 1;
+  int ex = 29, ey = 1;
+
+  auto l = LOG_DEBUG();
+
+  std::vector<std::pair<int, int>> path;
+  if (tilemap->FindPath(sx, sy, ex, ey, &path))
+    viz->SetPath(path);
+  for (std::pair<int, int> pair : path) {
+    l << "x=" << std::get<0>(pair) << " y=" << std::get<1>(pair) << std::endl;
+  }
+
+  // load enemy
+
+  enemy.LoadImage("mario2.png", "stand", CSprite::Sheet(6, 4).Tile(4, 1),
+                  CColor::Green(133));
+  enemy.SetImage("stand");
+  enemy.SetMap(tilemap);
+  enemy.speed = 120;
+
+  l << "FINISH";
 }
 
 // called at the start of a new game - display menu here
@@ -193,7 +217,17 @@ void CMyGame::OnKeyUp(SDLKey sym, SDLMod mod, Uint16 unicode) {
 void CMyGame::OnMouseMove(Uint16 x, Uint16 y, Sint16 relx, Sint16 rely,
                           bool bLeft, bool bRight, bool bMiddle) {}
 
-void CMyGame::OnLButtonDown(Uint16 x, Uint16 y) {}
+void CMyGame::OnLButtonDown(Uint16 x, Uint16 y) {
+  {
+    auto l = LOG_DEBUG();
+    l << "pew";
+  }
+  CVector click = CVector(x, y);
+
+  CVector playerp = PlayerScreenPos();
+  CVector direction = click - playerp;
+  blt_mgr->Shoot(player.GetPos(), direction.Normalize());
+}
 
 void CMyGame::OnLButtonUp(Uint16 x, Uint16 y) {}
 
@@ -204,3 +238,24 @@ void CMyGame::OnRButtonUp(Uint16 x, Uint16 y) {}
 void CMyGame::OnMButtonDown(Uint16 x, Uint16 y) {}
 
 void CMyGame::OnMButtonUp(Uint16 x, Uint16 y) {}
+
+CVector CMyGame::CameraScroll() {
+  CVector scroll = CVector(1366 / 2, 768 / 2) - player.GetPos();
+
+  if (scroll.m_x < -1280)
+    scroll.m_x = -1280;
+  if (scroll.m_y < -1280)
+    scroll.m_y = -1280;
+  if (scroll.m_x > 32)
+    scroll.m_x = 32;
+  if (scroll.m_y > 32)
+    scroll.m_y = 32;
+
+  return scroll;
+}
+
+CVector CMyGame::PlayerScreenPos() {
+  CVector pos = player.GetPos();
+  CVector scroll = CameraScroll();
+  return CVector(pos.X() + scroll.X(), pos.Y() + scroll.Y());
+}

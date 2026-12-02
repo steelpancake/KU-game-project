@@ -55,6 +55,14 @@ target_compile_definitions(gfc PRIVATE
   $<$<CONFIG:Debug>:DEBUG_BUILD>
 )
 
+
+
+#
+#  micropather
+#
+
+set(MICROPATHER_DIR ${CMAKE_SOURCE_DIR}/game/micropather)
+
 #
 # Game
 #
@@ -64,8 +72,11 @@ add_executable(pathfinder
     game/main.cpp
     game/MyGame.cpp
     game/Entity.cpp
+    game/Enemy.cpp
     game/Tiles.cpp
+    game/Bullet.cpp
     game/tinyxml2.cpp
+  ${MICROPATHER_DIR}/micropather.cpp
     game/winmain.cpp
 )
 target_link_options(pathfinder PRIVATE -mwindows)
@@ -74,14 +85,18 @@ add_executable(pathfinder
     game/main.cpp
     game/MyGame.cpp
     game/Entity.cpp
+    game/Enemy.cpp
     game/Tiles.cpp
+    game/Bullet.cpp
     game/tinyxml2.cpp
+  ${MICROPATHER_DIR}/micropather.cpp
 )
 endif()
 
 target_include_directories(pathfinder PRIVATE
     game
     ${GFC_DIR}/include
+  ${MICROPATHER_DIR}/
 )
 
 target_link_libraries(pathfinder PRIVATE
