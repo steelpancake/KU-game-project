@@ -38,7 +38,6 @@ private:
   CVectorI m_vecScroll; // scroll vector
 
   // File Loader (path resolving and cached loading)
-  static CFileMgr<SDL_Surface> &GetFileMgr();
 
   // Fonts...
   struct FONT {
@@ -57,6 +56,7 @@ private:
       m_ss; // string stream used for the << operator (from ver. 1.7)
 
 public:
+  static CFileMgr<SDL_Surface> &GetFileMgr();
   // Constructors:
 
   // from a SDL Surface
