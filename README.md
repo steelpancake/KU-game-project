@@ -1,5 +1,9 @@
+# Videogame AI project submission
+the correct branch is `game`
+
 
 # GFC to Linux
+branch `engine` is only the engine without any game commits
 
 Compiles for windows and linux targets using CMake.
 
